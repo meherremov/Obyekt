@@ -7,21 +7,31 @@ export function useServiceWorkerStatus() {
   const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    const updateSW = registerSW({
-      immediate: true,
-      onOfflineReady() {
-        setIsOfflineReady(true);
-      },
-      onNeedRefresh() {
-        setNeedRefresh(true);
-      },
-      onRegisteredSW(_swUrl, registration) {
-        if (registration?.active) {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+    try {
+      const updateSW = registerSW({
+        immediate: true,
+        onOfflineReady() {
           setIsOfflineReady(true);
-        }
-      },
-    });
-    updateSWRef.current = updateSW;
+        },
+        onNeedRefresh() {
+          setNeedRefresh(true);
+        },
+        onRegisteredSW(_swUrl, registration) {
+          if (registration?.active) {
+            setIsOfflineReady(true);
+          }
+        },
+        onRegisterError() {
+          // Ignore service worker registration errors in restricted browsers/WebViews
+        },
+      });
+      updateSWRef.current = updateSW;
+    } catch {
+      // Ignore service worker failures safely
+    }
   }, []);
 
   const applyUpdate = () => {

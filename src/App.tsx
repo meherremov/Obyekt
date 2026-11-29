@@ -22,7 +22,7 @@ import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {SavedLocationsView} from './components/SavedLocationsView';
 import {PRELOADED_LOCATIONS} from './data/preloadedLocations';
-import {ADMIN_EMAIL, auth, googleProvider} from './firebase';
+import {ADMIN_EMAIL, auth, firebaseInitError, googleProvider} from './firebase';
 import {useLocalStorage} from './hooks/useLocalStorage';
 import {useServiceWorkerStatus} from './hooks/useOfflineReady';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
@@ -63,7 +63,8 @@ export default function App() {
 
   const [theme, setTheme] = useLocalStorage<'light' | 'dark'>(
     'patrol_theme_v1',
-    typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+    typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-color-scheme: dark)')?.matches)
       ? 'dark'
       : 'light',
   );
@@ -101,6 +102,10 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -177,6 +182,10 @@ export default function App() {
   };
 
   const handleAdminLogin = async () => {
+    if (!auth || !googleProvider) {
+      showToast('Giriş xidməti bu brauzerdə aktivləşdirilə bilmədi');
+      return;
+    }
     setAuthBusy(true);
     try {
       const credential = await signInWithPopup(auth, googleProvider);
@@ -194,6 +203,8 @@ export default function App() {
         showToast('Giriş pəncərəsi bağlandı');
       } else if (code === 'auth/popup-blocked') {
         showToast('Brauzer giriş pəncərəsini blokladı. Zəhmət olmasa icazə verin.');
+      } else if (code === 'auth/unauthorized-domain') {
+        showToast('Bu domen Firebase giriş icazələrinə əlavə edilməyib (yalnız baxış rejimi aktivdir).');
       } else {
         showToast('Giriş zamanı xəta baş verdi');
       }
@@ -203,6 +214,7 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       setIsModalOpen(false);
@@ -659,6 +671,15 @@ export default function App() {
           needRefresh={needRefresh}
           onApplyUpdate={applyUpdate}
         />
+
+        {firebaseInitError && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
+          >
+            Onlayn sinxronizasiya məhduddur — cihazdakı əsas obyekt bazası yalnız baxış rejimində açılıb.
+          </div>
+        )}
 
         {/* Workspace Utility Toolbar */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">

@@ -26,6 +26,22 @@ export class ErrorBoundary extends React.Component<
     console.error('ErrorBoundary caught error:', error, info);
   }
 
+  clearCacheAndReload = async () => {
+    try {
+      if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ('caches' in window && caches.keys) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+    window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+  };
+
   render() {
     if (this.state.hasError) {
       let friendlyMessage = 'Tətbiqdə xəta baş verdi. Zəhmət olmasa səhifəni yeniləyin.';
@@ -42,14 +58,23 @@ export class ErrorBoundary extends React.Component<
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {friendlyMessage}
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Yenidən yüklə</span>
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Yenidən yüklə</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void this.clearCacheAndReload()}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <span>Keşi təmizlə və yenilə</span>
+              </button>
+            </div>
           </div>
         </div>
       );

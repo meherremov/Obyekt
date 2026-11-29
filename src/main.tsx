@@ -3,7 +3,20 @@ import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './index.css';
 
+declare global {
+  interface Window {
+    __PATRUL_MOUNTED__?: boolean;
+    __PATRUL_BOOT_TIMER__?: number;
+    __PATRUL_RENDER_BOOT_FALLBACK__?: (reason: string) => void;
+  }
+}
+
 function showFatalFallback(message: string) {
+  if (typeof window.__PATRUL_RENDER_BOOT_FALLBACK__ === 'function') {
+    window.__PATRUL_MOUNTED__ = false;
+    window.__PATRUL_RENDER_BOOT_FALLBACK__(message);
+    return;
+  }
   const rootEl = document.getElementById('root');
   if (!rootEl || rootEl.childElementCount > 0) return;
   rootEl.innerHTML = '';
@@ -30,14 +43,14 @@ function showFatalFallback(message: string) {
 }
 
 window.addEventListener('error', (event) => {
-  if (event.message) {
+  if (event.message && !window.__PATRUL_MOUNTED__) {
     showFatalFallback(event.message);
   }
 });
 
 window.addEventListener('unhandledrejection', (event) => {
   const reason = event.reason instanceof Error ? event.reason.message : String(event.reason ?? '');
-  if (reason) {
+  if (reason && !window.__PATRUL_MOUNTED__) {
     showFatalFallback(reason);
   }
 });
@@ -47,11 +60,16 @@ try {
   if (!rootEl) {
     throw new Error('Root elementi (#root) tapılmadı.');
   }
+  rootEl.removeAttribute('data-boot-fallback');
   createRoot(rootEl).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>,
   );
+  window.__PATRUL_MOUNTED__ = true;
+  if (typeof window.__PATRUL_BOOT_TIMER__ === 'number') {
+    window.clearTimeout(window.__PATRUL_BOOT_TIMER__);
+  }
 } catch (error) {
   showFatalFallback(error instanceof Error ? error.message : String(error));
 }

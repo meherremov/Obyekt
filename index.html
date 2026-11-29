@@ -25,6 +25,138 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      (function () {
+        window.__PATRUL_MOUNTED__ = false;
+        var bootErrors = [];
+        function renderBootFallback(reason) {
+          if (window.__PATRUL_MOUNTED__) return;
+          var root = document.getElementById('root');
+          if (!root || (root.childElementCount > 0 && root.getAttribute('data-boot-fallback') !== '1')) {
+            return;
+          }
+          var isRawSource = !!document.querySelector('script[src="/src/main.tsx"]');
+          var isGitHubPages = /\.github\.io$/i.test(window.location.hostname || '');
+          var title = isRawSource
+            ? 'Sayt build edilmədən açılıb'
+            : 'Tətbiq yüklənmədi';
+          var detail = isRawSource && isGitHubPages
+            ? "GitHub Pages xam mənbə fayllarını açır. Telefon və ya kompüterdən GitHub repo → Settings → Pages → Source bölməsində 'GitHub Actions' seçin."
+            : reason || 'Səhifə yüklənərkən gözlənilməz xəta baş verdi.';
+
+          root.setAttribute('data-boot-fallback', '1');
+          root.innerHTML = '';
+
+          var wrap = document.createElement('div');
+          wrap.style.cssText =
+            'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f4f6f8;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;';
+
+          var card = document.createElement('div');
+          card.style.cssText =
+            'max-width:420px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;text-align:center;box-shadow:0 4px 16px rgba(15,23,42,0.06);';
+
+          var h1 = document.createElement('h1');
+          h1.textContent = title;
+          h1.style.cssText = 'font-size:18px;font-weight:700;margin:0 0 8px;color:#0f172a;';
+
+          var p = document.createElement('p');
+          p.textContent = detail;
+          p.style.cssText =
+            'font-size:13px;line-height:1.5;color:#475569;margin:0 0 16px;word-break:break-word;';
+
+          var actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+          var reloadBtn = document.createElement('button');
+          reloadBtn.type = 'button';
+          reloadBtn.textContent = 'Yenidən yüklə';
+          reloadBtn.style.cssText =
+            'min-height:44px;padding:10px 16px;border:none;border-radius:12px;background:#1d4ed8;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer;';
+          reloadBtn.onclick = function () {
+            window.location.reload();
+          };
+
+          var resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.textContent = 'Keşi təmizlə və yenilə';
+          resetBtn.style.cssText =
+            'min-height:44px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#334155;font-size:13px;font-weight:600;cursor:pointer;';
+          resetBtn.onclick = function () {
+            var finish = function () {
+              window.location.replace(window.location.pathname + '?v=' + Date.now());
+            };
+            try {
+              var jobs = [];
+              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+                jobs.push(
+                  navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                  })
+                );
+              }
+              if ('caches' in window && caches.keys) {
+                jobs.push(
+                  caches.keys().then(function (keys) {
+                    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                  })
+                );
+              }
+              Promise.all(jobs).then(finish, finish);
+            } catch (e) {
+              finish();
+            }
+          };
+
+          actions.appendChild(reloadBtn);
+          actions.appendChild(resetBtn);
+          card.appendChild(h1);
+          card.appendChild(p);
+          card.appendChild(actions);
+          wrap.appendChild(card);
+          root.appendChild(wrap);
+        }
+
+        window.__PATRUL_RENDER_BOOT_FALLBACK__ = renderBootFallback;
+
+        window.addEventListener('error', function (event) {
+          var msg =
+            (event && event.message) ||
+            (event && event.target && event.target.src
+              ? 'Skript yüklənmədi: ' + event.target.src
+              : '');
+          if (msg) {
+            bootErrors.push(msg);
+            if (!window.__PATRUL_MOUNTED__) {
+              renderBootFallback(msg);
+            }
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason
+            ? (event.reason.message || String(event.reason))
+            : '';
+          if (reason && !window.__PATRUL_MOUNTED__) {
+            bootErrors.push(reason);
+            renderBootFallback(reason);
+          }
+        });
+
+        window.__PATRUL_BOOT_TIMER__ = window.setTimeout(function () {
+          if (!window.__PATRUL_MOUNTED__) {
+            renderBootFallback(
+              bootErrors[0] ||
+                'Tətbiq cavab vermədi. İnternet bağlantısını yoxlayın və ya keşi təmizləyin.'
+            );
+          }
+        }, 7000);
+      })();
+    </script>
+    <noscript>
+      <div style="padding:24px;font-family:system-ui,sans-serif;text-align:center;">
+        Bu tətbiqin işləməsi üçün brauzerdə JavaScript aktiv olmalıdır.
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

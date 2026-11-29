@@ -179,6 +179,7 @@ export function subscribeSavedLocations(
   onData: (items: SavedLocation[]) => void,
   onError: (err: Error) => void,
 ): () => void {
+  if (!db) return () => {};
   const path = 'savedLocations';
   return onSnapshot(
     collection(db, path),
@@ -217,6 +218,7 @@ export function subscribeDispatches(
   onData: (items: DispatchEntry[]) => void,
   onError: (err: Error) => void,
 ): () => void {
+  if (!db) return () => {};
   const path = 'dispatches';
   return onSnapshot(
     collection(db, path),
@@ -262,6 +264,10 @@ export function subscribeAppMeta(
   onData: (meta: AppMetaState | null) => void,
   onError: (err: Error) => void,
 ): () => void {
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
   const path = 'meta/appState';
   return onSnapshot(
     doc(db, 'meta', 'appState'),
@@ -286,6 +292,7 @@ export function subscribeAppMeta(
 }
 
 export async function createSavedLocationDoc(loc: SavedLocation): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(loc.id);
   const path = `savedLocations/${safeId}`;
   try {
@@ -296,6 +303,7 @@ export async function createSavedLocationDoc(loc: SavedLocation): Promise<void> 
 }
 
 export async function updateSavedLocationDoc(loc: SavedLocation): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(loc.id);
   const path = `savedLocations/${safeId}`;
   try {
@@ -306,6 +314,7 @@ export async function updateSavedLocationDoc(loc: SavedLocation): Promise<void> 
 }
 
 export async function deleteSavedLocationDoc(id: string): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(id);
   const path = `savedLocations/${safeId}`;
   try {
@@ -316,6 +325,7 @@ export async function deleteSavedLocationDoc(id: string): Promise<void> {
 }
 
 export async function createDispatchDoc(entry: DispatchEntry): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(entry.id);
   const path = `dispatches/${safeId}`;
   try {
@@ -326,6 +336,7 @@ export async function createDispatchDoc(entry: DispatchEntry): Promise<void> {
 }
 
 export async function updateDispatchDoc(entry: DispatchEntry): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(entry.id);
   const path = `dispatches/${safeId}`;
   try {
@@ -336,6 +347,7 @@ export async function updateDispatchDoc(entry: DispatchEntry): Promise<void> {
 }
 
 export async function deleteDispatchDoc(id: string): Promise<void> {
+  if (!db) return;
   const safeId = sanitizeFirestoreId(id);
   const path = `dispatches/${safeId}`;
   try {
@@ -346,6 +358,7 @@ export async function deleteDispatchDoc(id: string): Promise<void> {
 }
 
 export async function clearCompletedDispatchDocs(ids: string[]): Promise<void> {
+  if (!db) return;
   const chunkSize = 400;
   for (let i = 0; i < ids.length; i += chunkSize) {
     const chunk = ids.slice(i, i + chunkSize);
@@ -366,6 +379,7 @@ export async function seedPreloadedLocationsToFirestore(
   locations: SavedLocation[],
   existingIds: Set<string>,
 ): Promise<void> {
+  if (!db) return;
   const missing = locations.filter((loc) => !existingIds.has(sanitizeFirestoreId(loc.id)));
   const chunkSize = 400;
 
