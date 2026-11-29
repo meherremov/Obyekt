@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "GeoCoordinates": {
+      "title": "GeoCoordinates",
+      "description": "Device GPS coordinates captured for an address or object.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Horizontal accuracy in meters."
+        },
+        "capturedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds when GPS was captured."
+        }
+      },
+      "required": ["lat", "lng"]
+    },
+    "SavedLocation": {
+      "title": "SavedLocation",
+      "description": "Permanent saved object or apartment entry in the patrol directory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "streetGroup": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "objectCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "building": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "entranceOrCode": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phones": {
+          "type": "array",
+          "description": "Bounded list of up to 10 contact phone numbers."
+        },
+        "coordinates": {
+          "$ref": "#/entities/GeoCoordinates"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "usageCount": {
+          "type": "number"
+        },
+        "lastUsedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "area",
+        "building",
+        "entranceOrCode",
+        "note",
+        "usageCount",
+        "lastUsedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DispatchEntry": {
+      "title": "DispatchEntry",
+      "description": "Active or completed patrol address note.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "building": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "entranceOrCode": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "dispatcher": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "objectCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phones": {
+          "type": "array",
+          "description": "Bounded list of up to 10 contact phone numbers."
+        },
+        "coordinates": {
+          "$ref": "#/entities/GeoCoordinates"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "urgent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "en_route", "arrived", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "enRouteAt": {
+          "type": "number"
+        },
+        "arrivedAt": {
+          "type": "number"
+        },
+        "completedAt": {
+          "type": "number"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "area",
+        "building",
+        "entranceOrCode",
+        "note",
+        "dispatcher",
+        "priority",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppMeta": {
+      "title": "AppMeta",
+      "description": "Global application state metadata such as preloaded directory seeding flag.",
+      "type": "object",
+      "properties": {
+        "seededPreloadedV1": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seededPreloadedV1", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/savedLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/SavedLocation" },
+      "description": "Permanent saved apartments and objects directory. Public read-only, admin-only write."
+    },
+    "/dispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/DispatchEntry" },
+      "description": "Active and completed patrol address notes. Public read-only, admin-only write."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/AppMeta" },
+      "description": "Application seed state metadata. Public read-only, admin-only write."
+    }
+  }
+}

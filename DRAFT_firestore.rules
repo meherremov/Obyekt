@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'sabirismayil01@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalTimestampNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isValidCoordinates(coords) {
+      return coords is map
+        && coords.keys().hasAll(['lat', 'lng'])
+        && coords.keys().hasOnly(['lat', 'lng', 'accuracy', 'capturedAt'])
+        && coords.lat is number && coords.lat >= -90 && coords.lat <= 90
+        && coords.lng is number && coords.lng >= -180 && coords.lng <= 180
+        && (!('accuracy' in coords) || (coords.accuracy is number && coords.accuracy >= 0 && coords.accuracy <= 100000))
+        && (!('capturedAt' in coords) || (coords.capturedAt is number && coords.capturedAt >= 0));
+    }
+
+    function isValidPhones(data) {
+      return !('phones' in data) || (
+        data.phones is list
+        && data.phones.size() <= 10
+        && (data.phones.size() == 0 || (data.phones[0] is string && data.phones[0].size() <= 40))
+      );
+    }
+
+    function isValidSavedLocation(data, locationId) {
+      return data.keys().hasAll([
+          'id', 'label', 'area', 'building', 'entranceOrCode',
+          'note', 'usageCount', 'lastUsedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'label', 'streetGroup', 'objectCode', 'area', 'building',
+          'entranceOrCode', 'ownerName', 'phones', 'coordinates', 'note',
+          'usageCount', 'lastUsedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == locationId
+        && isValidId(data.id)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 300
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 240
+        && data.building is string && data.building.size() <= 160
+        && data.entranceOrCode is string && data.entranceOrCode.size() <= 240
+        && data.note is string && data.note.size() <= 1000
+        && isOptionalString(data, 'streetGroup', 120)
+        && isOptionalString(data, 'objectCode', 40)
+        && isOptionalString(data, 'ownerName', 160)
+        && isValidPhones(data)
+        && (!('coordinates' in data) || isValidCoordinates(data.coordinates))
+        && data.usageCount is number && data.usageCount >= 0 && data.usageCount <= 1000000
+        && data.lastUsedAt is number && data.lastUsedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDispatchEntry(data, dispatchId) {
+      return data.keys().hasAll([
+          'id', 'area', 'building', 'entranceOrCode', 'note',
+          'dispatcher', 'priority', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'area', 'building', 'entranceOrCode', 'note', 'dispatcher',
+          'objectCode', 'ownerName', 'phones', 'coordinates', 'priority',
+          'status', 'createdAt', 'updatedAt', 'enRouteAt', 'arrivedAt',
+          'completedAt', 'pinned'
+        ])
+        && data.id == dispatchId
+        && isValidId(data.id)
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 240
+        && data.building is string && data.building.size() <= 160
+        && data.entranceOrCode is string && data.entranceOrCode.size() <= 240
+        && data.note is string && data.note.size() <= 1000
+        && data.dispatcher is string && data.dispatcher.size() <= 120
+        && isOptionalString(data, 'objectCode', 40)
+        && isOptionalString(data, 'ownerName', 160)
+        && isValidPhones(data)
+        && (!('coordinates' in data) || isValidCoordinates(data.coordinates))
+        && data.priority in ['normal', 'urgent']
+        && data.status in ['pending', 'en_route', 'arrived', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isOptionalTimestampNumber(data, 'enRouteAt')
+        && isOptionalTimestampNumber(data, 'arrivedAt')
+        && isOptionalTimestampNumber(data, 'completedAt')
+        && (!('pinned' in data) || data.pinned is bool);
+    }
+
+    function isValidAppMeta(data) {
+      return data.keys().hasAll(['seededPreloadedV1', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['seededPreloadedV1', 'createdAt', 'updatedAt'])
+        && data.seededPreloadedV1 is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /savedLocations/{locationId} {
+      allow get: if isValidId(locationId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(locationId)
+        && isValidSavedLocation(incoming(), locationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(locationId)
+        && isValidSavedLocation(incoming(), locationId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'streetGroup', 'objectCode', 'area', 'building',
+          'entranceOrCode', 'ownerName', 'phones', 'coordinates', 'note',
+          'usageCount', 'lastUsedAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(locationId);
+    }
+
+    match /dispatches/{dispatchId} {
+      allow get: if isValidId(dispatchId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(dispatchId)
+        && isValidDispatchEntry(incoming(), dispatchId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(dispatchId)
+        && isValidDispatchEntry(incoming(), dispatchId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'area', 'building', 'entranceOrCode', 'note', 'dispatcher',
+          'objectCode', 'ownerName', 'phones', 'coordinates', 'priority',
+          'status', 'updatedAt', 'enRouteAt', 'arrivedAt', 'completedAt', 'pinned'
+        ]);
+      allow delete: if isAdmin() && isValidId(dispatchId);
+    }
+
+    match /meta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && isValidAppMeta(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && isValidAppMeta(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'seededPreloadedV1', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, write: if false;
+    }
+  }
+}
