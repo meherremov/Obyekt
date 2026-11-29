@@ -28,6 +28,7 @@ interface DispatchFormFieldsProps {
   initialEntry?: DispatchEntry | null;
   recentAreas: string[];
   savedLocations: SavedLocation[];
+  autoLocate?: boolean;
   onSubmit: (values: DispatchFormValues) => void;
   onCancel?: () => void;
   submitLabel?: string;
@@ -43,6 +44,7 @@ export const DispatchFormFields: React.FC<DispatchFormFieldsProps> = ({
   initialEntry,
   recentAreas,
   savedLocations,
+  autoLocate = false,
   onSubmit,
   onCancel,
   submitLabel,
@@ -91,9 +93,11 @@ export const DispatchFormFields: React.FC<DispatchFormFieldsProps> = ({
       setCoords(initialEntry.coordinates ?? null);
     } else {
       setCoords(null);
-      void fetchCurrentLocation();
+      if (autoLocate) {
+        void fetchCurrentLocation();
+      }
     }
-  }, [initialEntry, fetchCurrentLocation, setCoords, setLocationError]);
+  }, [initialEntry, autoLocate, fetchCurrentLocation, setCoords, setLocationError]);
 
   const {
     isSupported,
@@ -197,7 +201,9 @@ export const DispatchFormFields: React.FC<DispatchFormFieldsProps> = ({
       setPhones([]);
       setPriority('normal');
       setSaveAsLocation(false);
-      void fetchCurrentLocation();
+      if (autoLocate) {
+        void fetchCurrentLocation();
+      }
     }
   };
 
@@ -597,6 +603,7 @@ export const DispatchModal: React.FC<DispatchModalProps> = ({
           initialEntry={editingEntry}
           recentAreas={recentAreas}
           savedLocations={savedLocations}
+          autoLocate={!editingEntry}
           onSubmit={onSubmit}
           onCancel={onClose}
         />
