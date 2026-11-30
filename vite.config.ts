@@ -7,7 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: '/Obyekt/',
     plugins: [
       react(),
       tailwindcss(),
@@ -15,7 +15,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: [],
         manifest: {
-          id: './',
+          id: '/Obyekt/',
           name: 'Patrul Qeyd — Ərazi, Obyekt və Mənzil Qeydləri',
           short_name: 'Patrul Qeyd',
           description:
@@ -23,8 +23,8 @@ export default defineConfig(() => {
           theme_color: '#0F172A',
           background_color: '#0B111B',
           display: 'standalone',
-          start_url: './',
-          scope: './',
+          start_url: '/Obyekt/',
+          scope: '/Obyekt/',
           icons: [
             {
               src: 'pwa-192x192.png',
@@ -52,7 +52,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
-          navigateFallback: 'index.html',
+          navigateFallback: '/Obyekt/index.html',
           navigateFallbackDenylist: [/^\/__/],
           runtimeCaching: [
             {
@@ -96,30 +96,4 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
-    resolve: {
-      alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
-      },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
-  };
-});
+        closeBundle(error?:
